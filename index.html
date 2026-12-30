@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dreamworld Studios — Producer Tycoon v3</title>
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --panel: #151a23;
+      --panel-2: #1d2431;
+      --text: #eef2f7;
+      --muted: #9aa6b8;
+      --gold: #e0b15b;
+      --accent: #4ea8de;
+      --ok: #38b000;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --border: #2a3344;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(12, 15, 20, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .brand { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .brand h1 { margin: 0; font-size: 1rem; color: var(--gold); }
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+    }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 7px;
+    }
+    .stat span { display: block; color: var(--muted); font-size: 0.68rem; }
+    main { padding: 14px 16px; max-width: 720px; margin: 0 auto; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 0.98rem; }
+    .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 8px; }
+    input[type="range"], select, textarea {
+      width: 100%;
+      margin-top: 4px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+    input[type="range"] { padding: 0; border: 0; background: transparent; }
+    button {
+      background: var(--gold);
+      color: #111;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.danger {
+      background: transparent;
+      color: var(--bad);
+      border: 1px solid var(--bad);
+    }
+    .log { font-size: 0.83rem; color: var(--muted); line-height: 1.45; }
+    .pill {
+      display: inline-block;
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      color: var(--accent);
+    }
+    .pill.ok { color: var(--ok); }
+    .pill.bad { color: var(--bad); }
+    .pill.warn { color: var(--warn); }
+    .meter {
+      height: 8px;
+      background: var(--panel-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0;
+      border: 1px solid var(--border);
+    }
+    .meter > div { height: 100%; transition: width 0.25s ease; }
+    .post, .roster-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 8px;
+      font-size: 0.82rem;
+    }
+    .post-head { display: flex; justify-content: space-between; margin-bottom: 4px; color: var(--text); }
+    .post-body { color: var(--muted); line-height: 1.38; }
+    .estimate-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 0.82rem;
+    }
+    nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 6px;
+      gap: 3px;
+    }
+    nav button { background: transparent; color: var(--muted); font-size: 0.66rem; padding: 8px 2px; }
+    nav button.active { background: var(--panel-2); color: var(--gold); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1 id="studioTitle">Dreamworld Studios</h1>
+      <button class="secondary" onclick="advanceQuarter()">Next Quarter</button>
+    </div>
+    <div class="hud">
+      <div class="stat"><span>Cash</span><strong id="hudCash">$0M</strong></div>
+      <div class="stat"><span>Subscribers</span><strong id="hudSubs">0M</strong></div>
+      <div class="stat"><span>Rep</span><strong id="hudRep">50</strong></div>
+      <div class="stat"><span>Sentiment</span><strong id="hudSent">60%</strong></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- SLATE -->
+    <section id="tab-slate">
+      <div class="card">
+        <div class="row">
+          <h2>Greenlight Project</h2>
+          <span class="pill" id="producerCredit">EP: Martand Kulkarni</span>
+        </div>
+        <label>Concept
+          <select id="conceptSelect" onchange="updateSlateEstimate()"></select>
+        </label>
+        <label>Attach Lead Actor
+          <select id="leadSelect" onchange="updateSlateEstimate()"></select>
+        </label>
+        <label>Attach Director
+          <select id="directorSelect" onchange="updateSlateEstimate()"></select>
+        </label>
+        <label>Attach VFX Studio
+          <select id="vfxStudioSelect" onchange="updateSlateEstimate()"></select>
+        </label>
+        <label>VFX &amp; Post-Production: <span id="vfxVal">$8M</span>
+          <input type="range" id="vfxRange" min="2" max="30" value="8" oninput="syncSliders()" />
+        </label>
+        <label>Marketing &amp; Festival Push: <span id="mktVal">$5M</span>
+          <input type="range" id="mktRange" min="1" max="20" value="5" oninput="syncSliders()" />
+        </label>
+        <label>Release Strategy
+          <select id="distSelect">
+            <option value="theatrical">Theatrical + Windowed Streaming</option>
+            <option value="streaming">Direct-to-Streaming Original</option>
+          </select>
+        </label>
+        <div class="estimate-box" id="slateEstimate">Estimated Budget: $0M | Quality Bonus: +0</div>
+        <div style="margin-top:12px;">
+          <button onclick="greenlightProject()">Greenlight &amp; Release</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Catalog &amp; Releases</h2>
+        <div id="releasesList" class="log">No releases yet.</div>
+      </div>
+    </section>
+
+    <!-- CASTING -->
+    <section id="tab-casting" class="hidden">
+      <div class="card">
+        <h2>Actor Contract Negotiations</h2>
+        <p class="log">All talent are fictional. Trade upfront salary for backend profit-share to protect cash flow.</p>
+        <label>Select Talent
+          <select id="actorSelect" onchange="updateNegotiationPreview()"></select>
+        </label>
+        <label>Upfront Signing Fee: <strong id="offerFeeVal">$6M</strong>
+          <input type="range" id="offerFeeRange" min="1" max="25" value="6" oninput="updateNegotiationPreview()" />
+        </label>
+        <label>Backend Gross Share: <strong id="offerBackVal">5%</strong>
+          <input type="range" id="offerBackRange" min="0" max="20" value="5" oninput="updateNegotiationPreview()" />
+        </label>
+        <div class="row" style="margin-top:10px;">
+          <span class="log">Acceptance Odds</span>
+          <strong id="oddsLabel">50%</strong>
+        </div>
+        <div class="meter"><div id="oddsBar" style="width:50%; background: var(--warn);"></div></div>
+        <div class="row" style="margin-top:10px;">
+          <button onclick="negotiateContract()">Send Contract Offer</button>
+          <span id="actorMeta" class="pill">Pull: --</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Signed Roster</h2>
+        <div id="rosterList" class="log">No actors under contract yet.</div>
+      </div>
+    </section>
+
+    <!-- CREW (DIRECTORS & VFX STUDIOS) -->
+    <section id="tab-crew" class="hidden">
+      <div class="card">
+        <h2>Hire Fictional Director</h2>
+        <p class="log">Directors boost critical craft and genre fit on your slate.</p>
+        <div id="directorMarket"></div>
+      </div>
+      <div class="card">
+        <h2>Hire VFX Studio</h2>
+        <p class="log">VFX houses scale visual quality and apply a budget multiplier to your VFX spend.</p>
+        <div id="vfxMarket"></div>
+      </div>
+      <div class="card">
+        <h2>Active Crew Contracts</h2>
+        <div id="activeCrewList" class="log">No crew contracted yet.</div>
+      </div>
+    </section>
+
+    <!-- SOCIAL FEED -->
+    <section id="tab-social" class="hidden">
+      <div class="card">
+        <div class="row">
+          <h2>Social Media Sentiment</h2>
+          <span id="trendTag" class="pill">#DreamworldSlate</span>
+        </div>
+        <div class="meter"><div id="sentBar" style="width:60%; background: var(--ok);"></div></div>
+        <p class="log" id="sentSummary">Audience mood is steady.</p>
+        <div class="row">
+          <button class="secondary" onclick="runPrStunt()">Run PR Campaign ($3M)</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Live Pulse Feed</h2>
+        <div id="socialFeed"></div>
+      </div>
+    </section>
+
+    <!-- STREAMING & BANK -->
+    <section id="tab-streaming" class="hidden">
+      <div class="card">
+        <h2 id="platformTitle">DreamFlix+ Operations</h2>
+        <div class="row">
+          <button onclick="buyLabel()">Acquire Indie Label ($35M)</button>
+          <button class="secondary" onclick="runAwardsSeason()">Awards Showcase</button>
+        </div>
+        <p class="log" id="labelsInfo" style="margin-top:10px;">Labels owned: Core Studio</p>
+      </div>
+      <div class="card">
+        <h2>Bank &amp; Credit</h2>
+        <p class="log" id="debtInfo">Active Loan: $0M</p>
+        <div class="row">
+          <button onclick="takeLoan()">Borrow $25M (6% / qtr)</button>
+          <button class="secondary" onclick="repayLoan()">Repay $10M</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Lifestyle &amp; Bond</h2>
+        <p class="log" id="lifestyleInfo">Estate: Studio Penthouse | Bond Score: 60</p>
+        <div class="row">
+          <button onclick="buyLifestyle('Penthouse Villa', 20, 8)">Villa ($20M)</button>
+          <button class="secondary" onclick="buyLifestyle('Retreat Trip', 4, 14)">Trip ($4M)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SAVES -->
+    <section id="tab-saves" class="hidden">
+      <div class="card">
+        <h2>JSON Save Export / Import</h2>
+        <p class="log">Back up your studio state to a file or paste a JSON save string to move progress between devices.</p>
+        <div class="row" style="margin-bottom:10px;">
+          <button onclick="exportSaveFile()">Download .JSON Save</button>
+          <button class="secondary" onclick="copySaveJson()">Copy JSON</button>
+          <button class="danger" onclick="resetGame()">Reset</button>
+        </div>
+        <label>Import from .JSON File
+          <input type="file" id="importFile" accept=".json,application/json" onchange="importSaveFile(event)" />
+        </label>
+        <label>Or Paste JSON Save Data
+          <textarea id="jsonBox" rows="6" placeholder='{"quarter":1,...}'></textarea>
+        </label>
+        <div style="margin-top:10px;">
+          <button onclick="importFromTextarea()">Load Pasted JSON</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Studio Ledger</h2>
+        <div id="feed" class="log">Ready to produce.</div>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="active" data-tab="slate" onclick="switchTab('slate', this)">Slate</button>
+    <button data-tab="casting" onclick="switchTab('casting', this)">Cast</button>
+    <button data-tab="crew" onclick="switchTab('crew', this)">Crew</button>
+    <button data-tab="social" onclick="switchTab('social', this)">Social</button>
+    <button data-tab="streaming" onclick="switchTab('streaming', this)">Studio</button>
+    <button data-tab="saves" onclick="switchTab('saves', this)">Saves</button>
+  </nav>
+
+  <script>
+    const CONFIG = {
+      studio: "Dreamworld Studios",
+      platform: "DreamFlix+",
+      ep: "Martand Kulkarni",
+      storageKey: "dreamworld_tycoon_v3"
+    };
+
+    const CONCEPTS = [
+      { id: "obv", title: "Operation Black Vein", baseCost: 18, genre: "Thriller" },
+      { id: "tmt", title: "Tum Mile To: Anthology", baseCost: 10, genre: "Drama" },
+      { id: "ew", title: "The Eternal War", baseCost: 26, genre: "Epic" }
+    ];
+
+    const TALENT_POOL = [
+      { id: "a1", name: "Kieran Hale", genre: "Thriller", pull: 12, askFee: 10, askBack: 8, filmsLeft: 2 },
+      { id: "a2", name: "Rhea Sen", genre: "Drama", pull: 10, askFee: 7, askBack: 5, filmsLeft: 2 },
+      { id: "a3", name: "Arjun Varma", genre: "Epic", pull: 16, askFee: 14, askBack: 10, filmsLeft: 2 },
+      { id: "a4", name: "Mira Kapoor", genre: "Thriller", pull: 9, askFee: 6, askBack: 4, filmsLeft: 3 },
+      { id: "a5", name: "Devansh Rao", genre: "Epic", pull: 14, askFee: 12, askBack: 9, filmsLeft: 2 }
+    ];
+
+    const DIRECTORS_POOL = [
+      { id: "d1", name: "Nikhil Deshmukh", genre: "Thriller", fee: 9, bonus: 11, filmsLeft: 2 },
+      { id: "d2", name: "Tara Sen Gupta", genre: "Drama", fee: 7, bonus: 10, filmsLeft: 3 },
+      { id: "d3", name: "Marcus Lindholm", genre: "Epic", fee: 14, bonus: 15, filmsLeft: 2 }
+    ];
+
+    const VFX_POOL = [
+      { id: "v1", name: "PixelForge Indie", fee: 4, qualityBoost: 4, costMult: 0.9, filmsLeft: 2 },
+      { id: "v2", name: "HorizonFrame Labs", fee: 9, qualityBoost: 10, costMult: 1.15, filmsLeft: 2 },
+      { id: "v3", name: "TitanOptics Digital", fee: 16, qualityBoost: 17, costMult: 1.35, filmsLeft: 2 }
+    ];
+
+    const HANDLES = ["@CinePulse", "@FrameByFrame", "@StreamWatch", "@BoxOfficeDaily", "@ReelTalkIN", "@IndieCorner"];
+
+    const defaultState = () => ({
+      quarter: 1,
+      cash: 95,
+      debt: 0,
+      subs: 4.2,
+      rep: 55,
+      sentiment: 62,
+      labels: ["Core Studio"],
+      roster: [],
+      directors: [],
+      vfxStudios: [],
+      releases: [],
+      estate: "Studio Penthouse",
+      bond: 60,
+      social: [
+        { handle: "@CinePulse", tag: "#DreamworldSlate", mood: "ok", text: "Excited to see what Dreamworld Studios greenlights next under EP Martand Kulkarni." }
+      ],
+      logs: ["Welcome to " + CONFIG.studio + " v3. All talent, directors, and VFX houses are fictional."]
+    });
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(CONFIG.storageKey);
+        return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(CONFIG.storageKey, JSON.stringify(state)); } catch {}
+    }
+
+    function logMsg(msg) {
+      state.logs.unshift("Q" + state.quarter + ": " + msg);
+      state.logs = state.logs.slice(0, 16);
+    }
+
+    function addPost(mood, tag, text) {
+      const handle = HANDLES[Math.floor(Math.random() * HANDLES.length)];
+      state.social.unshift({ handle, tag, mood, text });
+      state.social = state.social.slice(0, 14);
+      const delta = mood === "ok" ? 5 : mood === "bad" ? -7 : 1;
+      state.sentiment = Math.max(5, Math.min(100, state.sentiment + delta));
+    }
+
+    function initSelects() {
+      document.getElementById("conceptSelect").innerHTML = CONCEPTS.map(c =>
+        `<option value="${c.id}">${c.title} — ${c.genre} (Base $${c.baseCost}M)</option>`
+      ).join("");
+      refreshSelectors();
+    }
+
+    function refreshSelectors() {
+      const signedIds = new Set(state.roster.map(r => r.id));
+      const availableActors = TALENT_POOL.filter(t => !signedIds.has(t.id));
+      document.getElementById("actorSelect").innerHTML = availableActors.length
+        ? availableActors.map(a => `<option value="${a.id}">${a.name} (${a.genre}, Pull +${a.pull})</option>`).join("")
+        : `<option value="">All talent currently signed</option>`;
+
+      document.getElementById("leadSelect").innerHTML = `<option value="">No lead attached</option>` +
+        state.roster.map(r => `<option value="${r.id}">${r.name} (+${r.pull} pull, ${r.backend}% backend)</option>`).join("");
+
+      document.getElementById("directorSelect").innerHTML = `<option value="">No director attached</option>` +
+        state.directors.map(d => `<option value="${d.id}">${d.name} (${d.genre}, +${d.bonus} craft, ${d.filmsLeft} left)</option>`).join("");
+
+      document.getElementById("vfxStudioSelect").innerHTML = `<option value="">In-house baseline VFX (1.0x)</option>` +
+        state.vfxStudios.map(v => `<option value="${v.id}">${v.name} (+${v.qualityBoost} VFX, ${v.costMult}x cost, ${v.filmsLeft} left)</option>`).join("");
+
+      updateNegotiationPreview();
+      updateSlateEstimate();
+    }
+
+    function syncSliders() {
+      document.getElementById("vfxVal").textContent = "$" + document.getElementById("vfxRange").value + "M";
+      document.getElementById("mktVal").textContent = "$" + document.getElementById("mktRange").value + "M";
+      updateSlateEstimate();
+    }
+
+    function computeSlateMetrics() {
+      const c = CONCEPTS.find(x => x.id === document.getElementById("conceptSelect").value) || CONCEPTS[0];
+      const lead = state.roster.find(r => r.id === document.getElementById("leadSelect").value);
+      const dir = state.directors.find(d => d.id === document.getElementById("directorSelect").value);
+      const vfxHouse = state.vfxStudios.find(v => v.id === document.getElementById("vfxStudioSelect").value);
+      const vfxRaw = Number(document.getElementById("vfxRange").value);
+      const mkt = Number(document.getElementById("mktRange").value);
+      const costMult = vfxHouse ? vfxHouse.costMult : 1;
+      const vfxCost = Math.round(vfxRaw * costMult);
+      const totalCost = c.baseCost + vfxCost + mkt;
+
+      const leadBonus = lead ? (lead.genre === c.genre ? lead.pull + 4 : lead.pull) : 0;
+      const dirBonus = dir ? (dir.genre === c.genre ? dir.bonus + 4 : dir.bonus) : 0;
+      const vfxBonus = vfxHouse ? vfxHouse.qualityBoost : 0;
+      const qualityBase = Math.min(99, Math.round(38 + vfxRaw * 1.0 + mkt * 0.65 + leadBonus + dirBonus + vfxBonus + state.rep * 0.2));
+      return { c, lead, dir, vfxHouse, vfxRaw, mkt, vfxCost, totalCost, qualityBase };
+    }
+
+    function updateSlateEstimate() {
+      const m = computeSlateMetrics();
+      document.getElementById("slateEstimate").textContent =
+        `Estimated Budget: $${m.totalCost}M (VFX $${m.vfxCost}M via ${m.vfxHouse ? m.vfxHouse.name : "Base"}) | Est. Quality ~${m.qualityBase}/100`;
+    }
+
+    function hireDirector(id) {
+      const d = DIRECTORS_POOL.find(x => x.id === id);
+      if (!d || state.directors.some(x => x.id === id)) return;
+      if (state.cash < d.fee) return logMsg(`Need $${d.fee}M to hire ${d.name}.`), render();
+      state.cash -= d.fee;
+      state.directors.push({ ...d });
+      logMsg(`Contracted director ${d.name} ($${d.fee}M, ${d.filmsLeft} films).`);
+      addPost("ok", "#CrewCall", `${d.name} signs on to direct for ${CONFIG.studio}.`);
+      saveState();
+      refreshSelectors();
+      render();
+    }
+
+    function hireVfxStudio(id) {
+      const v = VFX_POOL.find(x => x.id === id);
+      if (!v || state.vfxStudios.some(x => x.id === id)) return;
+      if (state.cash < v.fee) return logMsg(`Need $${v.fee}M retainer for ${v.name}.`), render();
+      state.cash -= v.fee;
+      state.vfxStudios.push({ ...v });
+      logMsg(`Retained VFX house ${v.name} (${v.costMult}x budget, +${v.qualityBoost} quality).`);
+      addPost("ok", "#VFXBreakdown", `${
